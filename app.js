@@ -6,6 +6,7 @@ import * as store from './doc-store.js';
 import { createDocsPanel } from './docs-panel.js';
 import { askChoice, askText, isDialogOpen } from './dialogs.js';
 import { createReleaseNotes } from './release-notes.js';
+import { exportSvg, exportPdf } from './export.js';
 
 // securityLevel is pinned rather than left to mermaid's default, because the
 // rendered SVG is injected with innerHTML below.
@@ -36,6 +37,7 @@ const btnZoomSpeedDown = document.getElementById('btn-zoom-speed-down');
 const btnZoomSpeedUp = document.getElementById('btn-zoom-speed-up');
 const btnPopout = document.getElementById('btn-popout');
 const btnWhatsNew = document.getElementById('btn-whats-new');
+const btnExport = document.getElementById('btn-export');
 
 const DEFAULT_DIAGRAM = `graph TD
     A[Start] --> B{Is it working?}
@@ -152,6 +154,35 @@ const releaseNotes = createReleaseNotes({ button: btnWhatsNew });
 btnPopout.addEventListener('click', () => {
   window.open('preview.html', 'mermaid-preview', 'width=800,height=600');
 });
+
+// --- diagram export ----------------------------------------------------------
+
+async function exportDiagram() {
+  const code = editor.getValue().trim();
+  if (!code) {
+    showToast('Nothing to export');
+    return;
+  }
+  const choice = await askChoice({
+    title: 'Export diagram',
+    message: 'SVG downloads a file. PDF opens the print dialog — choose "Save as PDF"; tick "Headers and footers" for title, URL, date and page numbers.',
+    options: [
+      { label: 'SVG', value: 'svg', primary: true },
+      { label: 'PDF · single page', value: 'page' },
+      { label: 'PDF · fit content', value: 'fit' },
+    ],
+  });
+  if (!choice) return;
+  const baseName = (store.displayName(currentMeta) || 'diagram').replace(/[\\/:*?"<>|]+/g, '_').trim() || 'diagram';
+  try {
+    if (choice === 'svg') await exportSvg(mermaid, code, baseName);
+    else await exportPdf(mermaid, code, baseName, choice);
+  } catch (err) {
+    showToast('Export failed: ' + (err && err.message ? err.message : err));
+  }
+}
+
+btnExport.addEventListener('click', exportDiagram);
 
 // --- persistence -------------------------------------------------------------
 
@@ -593,6 +624,12 @@ document.addEventListener('keydown', (e) => {
   if (!mod) return;
   // A modal owns the keyboard while it is up.
   if (isDialogOpen() || docsPanel.isOpen() || releaseNotes.isOpen()) return;
+
+  if (e.shiftKey && e.key.toLowerCase() === 'e') {
+    e.preventDefault();
+    exportDiagram();
+    return;
+  }
 
   // Check Shift+S before plain S
   if (e.shiftKey && e.key.toLowerCase() === 's') {

@@ -1,5 +1,15 @@
 [
   {
+    "version": "2",
+    "date": "2026-11-09",
+    "notes": [
+      "New Export button (Ctrl+Shift+E): save the diagram as an SVG file or as a PDF",
+      "PDF comes in two layouts: single page (scaled to fit one A4 sheet, orientation picked from the diagram shape) or fit content (the page is sized to the diagram)",
+      "PDF export uses the print dialog — choose \"Save as PDF\" and tick \"Headers and footers\" to add the title, URL, date and page numbers",
+      "Exported files are named after the open document"
+    ]
+  },
+  {
     "version": "1",
     "date": "2026-09-04",
     "notes": [
