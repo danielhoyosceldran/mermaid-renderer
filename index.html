@@ -36,11 +36,15 @@
       <button id="doc-name" class="doc-chip" title="Documents (Ctrl+O)">
         <span id="doc-name-text">Untitled</span><span id="doc-dirty" class="doc-dot" aria-hidden="true"></span><span class="doc-caret" aria-hidden="true">&#9662;</span>
       </button>
+      <div id="mode-switch" class="mode-switch" role="tablist" aria-label="Editor mode">
+        <button id="btn-mode-code" type="button" role="tab" data-mode="code" title="Edit the Mermaid code (Alt+V)">Code</button>
+        <button id="btn-mode-visual" type="button" role="tab" data-mode="visual" title="Drag and drop a use case diagram (Alt+V)">Visual</button>
+      </div>
       <button id="btn-import" title="Load a .mmd file from disk">Import</button>
       <input id="file-input" type="file" accept=".mmd,.txt" hidden />
-      <button id="btn-wrap" title="Toggle word wrap (Alt+Z)">Wrap</button>
-      <button id="btn-br-wrap" title="Show &lt;br&gt; as a visual line break (display only)">&lt;br&gt; wrap</button>
-      <button id="btn-suggestions" title="Toggle autocomplete suggestions">Suggestions</button>
+      <button id="btn-wrap" class="code-only" title="Toggle word wrap (Alt+Z)">Wrap</button>
+      <button id="btn-br-wrap" class="code-only" title="Show &lt;br&gt; as a visual line break (display only)">&lt;br&gt; wrap</button>
+      <button id="btn-suggestions" class="code-only" title="Toggle autocomplete suggestions">Suggestions</button>
     </div>
     <div id="toolbar-splitter"></div>
     <div id="toolbar-right" class="toolbar-card">
@@ -60,6 +64,7 @@
   <div id="main">
     <div id="left-panel">
       <div id="editor-host"></div>
+      <div id="visual-host" hidden></div>
     </div>
     <div id="splitter"></div>
     <div id="right-panel">

@@ -1,5 +1,16 @@
 [
   {
+    "version": "3",
+    "date": "2026-11-20",
+    "notes": [
+      "New visual editor for use case diagrams: switch with Code | Visual in the toolbar or Alt+V",
+      "Drag actors, use cases and systems in from the left rail; drag an element's + handle onto another to link it, or onto empty canvas for a new linked use case",
+      "Build fast from the keyboard: A / U / S add an actor, use case or system, Tab adds a linked use case, Enter a sibling, 1–4 change a link's type — press ? for the full list",
+      "Quick add (/) builds whole diagrams from one line, e.g. Customer: Browse catalog, Checkout; Checkout +> Pay",
+      "Everything is written as Mermaid code, so preview, autosave, documents and export work as before — and code edits show up back on the canvas"
+    ]
+  },
+  {
     "version": "2",
     "date": "2026-11-09",
     "notes": [

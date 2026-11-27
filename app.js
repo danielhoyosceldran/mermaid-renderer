@@ -7,6 +7,8 @@ import { createDocsPanel } from './docs-panel.js';
 import { askChoice, askText, isDialogOpen } from './dialogs.js';
 import { createReleaseNotes } from './release-notes.js';
 import { exportSvg, exportPdf } from './export.js';
+import { createVisualEditor } from './visual-editor.js';
+import { emptyModel, generateUseCase, parseUseCase } from './usecase-model.js';
 
 // securityLevel is pinned rather than left to mermaid's default, because the
 // rendered SVG is injected with innerHTML below.
@@ -102,6 +104,112 @@ function onEditorChange() {
   scheduleRender();
   scheduleAutosave();
   updateDocChip();
+}
+
+// --- visual editor -------------------------------------------------------------
+//
+// The visual editor never stores anything itself: every edit is written into
+// the code editor as Mermaid text, so render, autosave, export and the
+// documents manager work the same in both modes.
+
+const MODE_KEY = 'mermaid-renderer:editor-mode';
+const visualHost = document.getElementById('visual-host');
+const modeButtons = [...document.querySelectorAll('#mode-switch [data-mode]')];
+let mode = 'code';
+// The document the canvas was loaded from, so a reload of that same document
+// keeps the user's pan and zoom.
+let visualDocId = null;
+
+const visual = createVisualEditor({
+  host: visualHost,
+  notify: showToast,
+  onChange: (model) => editor.setValue(generateUseCase(model)),
+});
+
+function rememberMode(value) {
+  try {
+    localStorage.setItem(MODE_KEY, value);
+  } catch {
+    // Private mode: the choice just is not remembered.
+  }
+}
+
+function applyMode(next, { focus = true } = {}) {
+  mode = next;
+  document.body.classList.toggle('mode-visual', next === 'visual');
+  editorHost.hidden = next === 'visual';
+  visualHost.hidden = next !== 'visual';
+  for (const button of modeButtons) {
+    const on = button.dataset.mode === next;
+    button.classList.toggle('active', on);
+    button.setAttribute('aria-selected', String(on));
+  }
+  if (next === 'visual') {
+    visual.show();
+    if (focus) visual.focus();
+  } else {
+    visual.hide();
+    if (focus) editor.focus();
+  }
+}
+
+function loadVisual(model) {
+  visual.load(model, { keepView: visualDocId === currentMeta.id });
+  visualDocId = currentMeta.id;
+}
+
+async function setMode(next) {
+  if (next === mode) return;
+  if (next === 'code') {
+    applyMode('code');
+    rememberMode('code');
+    return;
+  }
+
+  let model = parseUseCase(editor.getValue());
+  if (!model) {
+    const choice = await askChoice({
+      title: 'Visual editor',
+      message:
+        '“' +
+        store.displayName(currentMeta) +
+        '” is not a use case diagram, so it stays in code. The visual editor can start a new use case diagram in its own document.',
+      options: [{ label: 'New use case diagram', value: 'new', primary: true }],
+    });
+    if (choice !== 'new') return;
+    flush();
+    try {
+      const meta = store.create({ name: null, text: '' });
+      adoptDocument({ meta, text: '' }, 'New use case diagram');
+    } catch (err) {
+      showToast(
+        err instanceof store.QuotaError
+          ? 'Browser storage is full — delete a document first'
+          : 'Could not create a document: ' + (err && err.message ? err.message : err)
+      );
+      return;
+    }
+    model = emptyModel();
+  }
+  loadVisual(model);
+  applyMode('visual');
+  rememberMode('visual');
+}
+
+/** After a document is opened or reloaded, bring the canvas in line with it. */
+function syncVisualFromEditor() {
+  if (mode !== 'visual') return;
+  const model = parseUseCase(editor.getValue());
+  if (model) {
+    loadVisual(model);
+    return;
+  }
+  applyMode('code');
+  showToast('“' + store.displayName(currentMeta) + '” is not a use case diagram — showing the code');
+}
+
+for (const button of modeButtons) {
+  button.addEventListener('click', () => setMode(button.dataset.mode));
 }
 
 // --- render ------------------------------------------------------------------
@@ -376,6 +484,7 @@ function adoptDocument({ meta, text }, toast) {
   docsPanel.refresh();
   renderDiagram();
   if (toast) showToast(toast);
+  syncVisualFromEditor();
 }
 
 function updateDocChip() {
@@ -590,6 +699,12 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     toggleSetting('wordWrap');
   }
+  // e.code as well, since Alt+V types a symbol on some layouts.
+  if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyV' || e.key.toLowerCase() === 'v')) {
+    if (isDialogOpen() || docsPanel.isOpen() || releaseNotes.isOpen()) return;
+    e.preventDefault();
+    setMode(mode === 'visual' ? 'code' : 'visual');
+  }
 });
 
 function syncZoomSpeedUI() {
@@ -790,3 +905,20 @@ applyAllSettings();
 updateDocChip();
 applyTransform();
 renderDiagram();
+
+// Reopen the visual editor if it was in use and the document suits it.
+(() => {
+  let stored = null;
+  try {
+    stored = localStorage.getItem(MODE_KEY);
+  } catch {
+    stored = null;
+  }
+  const model = stored === 'visual' ? parseUseCase(editor.getValue()) : null;
+  if (model) {
+    loadVisual(model);
+    applyMode('visual', { focus: false });
+  } else {
+    applyMode('code', { focus: false });
+  }
+})();

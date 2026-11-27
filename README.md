@@ -48,6 +48,54 @@ Then open `http://localhost:3000` (or whichever port).
 | `Ctrl/Cmd + F` | Find / replace |
 | `Ctrl/Cmd + Z` / `Ctrl/Cmd + Y` | Undo / redo |
 
+## Visual editor (use case diagrams)
+
+The `Code | Visual` switch in the toolbar (or `Alt+V`) swaps the code editor
+for a drag-and-drop canvas. For now it builds **use case diagrams** only.
+
+Mermaid has no use case diagram type, so the canvas writes a `flowchart LR`:
+actors are image nodes with a stick figure, use cases are pill nodes, systems
+are subgraphs, and include / extend are dotted «include» / «extend» edges. Every
+canvas edit is written into the code editor as text, so the preview, autosave,
+documents and export work exactly as in code mode. Canvas positions travel in a
+`%% @visual {...}` comment that Mermaid ignores; only documents carrying it open
+in the visual editor, so ordinary flowcharts are never taken over (switching on
+one offers to start a new use case diagram instead). Hand edits to the code
+survive the round trip: labels and links are read back, and lines the canvas
+does not understand (a `style` line, say) are kept as they are.
+
+Drag `Actor`, `Use case` or `System` in from the left rail, drag an element's
+`+` handle onto another to link them (or onto empty canvas for a new linked use
+case), and double-click to rename. A use case belongs to the system whose box
+it sits in; dragging a system's title moves everything inside it.
+
+| Key | Action |
+|---|---|
+| `A` / `U` / `S` | Actor / use case / system at the pointer (`S` wraps the selection) |
+| `Tab` | New use case linked to the selection (`«include»` from a use case) |
+| `Enter` | New sibling below the selection, linked to the same actors |
+| `F2` / double-click | Rename |
+| `L` | Link the two selected elements, or pick a target |
+| `1`–`4` | Link type: association, include, extend, generalization |
+| `R` | Reverse the selected link |
+| `/` | Quick add by typing (see below) |
+| `Shift + A` | Tidy up the layout |
+| `F` | Fit to view |
+| `Del`, `Ctrl+D`, `Ctrl+A`, arrows | Delete, duplicate, select all, nudge |
+| `Ctrl+Z` / `Ctrl+Shift+Z` | Undo / redo |
+| `Space` + drag, scroll, `Ctrl` + scroll | Pan, pan, zoom |
+| `?` | All shortcuts |
+
+Quick add takes statements separated by `;`:
+
+```
+[Online shop]; Customer: Browse catalog, Checkout; Checkout +> Pay; Apply coupon ~> Checkout; Admin ^ Customer
+```
+
+`Actor: a, b` links an actor to use cases, `+>` is include, `~>` extend, `^`
+generalization, `[Name]` a system that new use cases go into, and `@Name` a
+lone actor. Names that already exist are reused.
+
 ## Documents
 
 Diagrams live in the browser, not on disk. A fresh diagram starts as

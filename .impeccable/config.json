@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-11-20T11:06:34.506Z",
+        "reason": "agent decision: Inter is the incumbent app typeface (loaded in index.html, set on body in style.css); new visual-editor rules reuse it for consistency"
+      }
+    ]
+  }
+}
